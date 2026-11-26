@@ -12,19 +12,21 @@ interface IERC20 {
 
 /**
  * @title OpenSpaceMurabaha
- * @notice Blockchain layer for ethical, asset-backed SME financing (OpenSpace Finance).
- * @dev Enforces KYC gating, 2-of-3 board approval with immutable fixed markup,
- *      direct vendor disbursement, fixed-instalment repayment, pro-rata pull claims,
- *      and non-compounding default flagging.
+ * @notice Trustless, zero-emotion smart contract for ethical, asset-backed SME financing.
+ * @dev Eliminates Admin and Voting Boards completely. The contract polices participants
+ *      purely through capital locks, mathematical rules, and block timestamps:
+ *      - No manual KYC/Board approvals: SME locks an upfront security deposit to open a deal.
+ *      - Once you are in, you are in: terms and pooled funds are locked immutably.
+ *      - Direct vendor disbursement when pool reaches 100% of asset cost.
+ *      - Permissionless default trigger after due date + grace: forfeits SME deposit to investors
+ *        and permanently blocks the defaulting wallet on-chain (0% compounding penalty interest).
  */
 contract OpenSpaceMurabaha {
     enum Status {
-        Applied,
-        Approved,
-        Funded,
-        Closed,
-        Defaulted,
-        Rejected
+        Open,       // Deal created with locked SME deposit; open for investor funding
+        Funded,     // 100% funded; vendor paid directly; SME repaying instalments
+        Closed,     // All instalments repaid; SME deposit refunded; off-chain title transfers
+        Defaulted   // Overdue past grace period; SME deposit forfeited to investors
     }
 
     struct Deal {
@@ -32,67 +34,47 @@ contract OpenSpaceMurabaha {
         address vendor;
         uint256 cost;
         uint256 total;
+        uint256 deposit;
         uint256 installments;
         uint256 interval;
         uint256 raised;
         uint256 repaid;
         uint256 paidCount;
         uint256 fundedAt;
-        uint256 approvals;
         Status status;
         string assetRef;
     }
 
     IERC20 public immutable token;
-    address public immutable admin;
-    uint256 public immutable markupBps;
-    uint256 public immutable threshold;
-    uint256 public immutable grace;
+    uint256 public immutable markupBps;    // Fixed Murabaha profit (e.g., 1000 = 10%, max 5000 = 50%)
+    uint256 public immutable depositBps;   // Required SME upfront skin-in-the-game deposit (e.g., 1000 = 10%)
+    uint256 public immutable grace;        // Grace period in seconds after due date
 
     uint256 public dealCount;
     bool private locked;
 
-    mapping(address => bool) public kyc;
-    mapping(address => bool) public boardMember;
+    mapping(address => bool) public blacklisted; // Automatically set on default; no admin override
     mapping(uint256 => Deal) public deals;
-    mapping(uint256 => mapping(address => bool)) public signed;
     mapping(uint256 => mapping(address => uint256)) public stake;
     mapping(uint256 => mapping(address => uint256)) public claimed;
 
-    event KycUpdated(address indexed account, bool approved);
-    event Applied(
+    event DealCreated(
         uint256 indexed id,
         address indexed sme,
         address indexed vendor,
         uint256 cost,
+        uint256 total,
+        uint256 deposit,
         uint256 installments,
         uint256 interval,
         string assetRef
     );
-    event BoardSigned(uint256 indexed id, address indexed member, uint256 approvals);
-    event Approved(uint256 indexed id, uint256 cost, uint256 total);
-    event Rejected(uint256 indexed id, address indexed member);
     event Funded(uint256 indexed id, address indexed investor, uint256 amount, uint256 raised);
     event VendorDisbursed(uint256 indexed id, address indexed vendor, uint256 cost);
     event Repaid(uint256 indexed id, uint256 amount, uint256 repaid, uint256 paidCount);
-    event Closed(uint256 indexed id);
+    event Closed(uint256 indexed id, uint256 depositRefunded);
     event Claimed(uint256 indexed id, address indexed investor, uint256 amount);
-    event Defaulted(uint256 indexed id, address indexed flaggedBy);
-
-    modifier onlyAdmin() {
-        require(msg.sender == admin, "Only admin");
-        _;
-    }
-
-    modifier onlyBoard() {
-        require(boardMember[msg.sender], "Only board member");
-        _;
-    }
-
-    modifier onlyKyc() {
-        require(kyc[msg.sender], "KYC required");
-        _;
-    }
+    event Defaulted(uint256 indexed id, address indexed triggeredBy, uint256 depositSlashed);
 
     modifier nonReentrant() {
         require(!locked, "ReentrancyGuard: reentrant call");
@@ -103,116 +85,78 @@ contract OpenSpaceMurabaha {
 
     /**
      * @param _token ERC20 settlement token address
-     * @param _board Array of 3 board member addresses
      * @param _markupBps Fixed markup in basis points (e.g., 1000 = 10%, max 5000 = 50%)
-     * @param _grace Grace period in seconds after due date before default can be flagged
+     * @param _depositBps Required SME upfront security deposit in basis points (e.g., 1000 = 10%)
+     * @param _grace Grace period in seconds after due date before anyone can trigger default
      */
     constructor(
         address _token,
-        address[3] memory _board,
         uint256 _markupBps,
+        uint256 _depositBps,
         uint256 _grace
     ) {
         require(_token != address(0), "Invalid token");
         require(_markupBps <= 5000, "Markup exceeds 50% cap");
+        require(_depositBps > 0 && _depositBps <= 5000, "Invalid deposit bps");
 
         token = IERC20(_token);
-        admin = msg.sender;
         markupBps = _markupBps;
-        threshold = 2; // 2-of-3 multisig board approval
+        depositBps = _depositBps;
         grace = _grace;
-
-        for (uint256 i = 0; i < 3; i++) {
-            require(_board[i] != address(0), "Invalid board member");
-            require(!boardMember[_board[i]], "Duplicate board member");
-            boardMember[_board[i]] = true;
-        }
     }
 
     /**
-     * @notice Whitelist or revoke a KYC-verified wallet.
+     * @notice SME creates a deal by locking an upfront security deposit.
+     *         Terms lock immediately—no board vote or manual approval required.
      */
-    function setKyc(address account, bool approved) external onlyAdmin {
-        require(account != address(0), "Zero address");
-        kyc[account] = approved;
-        emit KycUpdated(account, approved);
-    }
-
-    /**
-     * @notice SME submits an application for asset-backed Murabaha financing.
-     */
-    function applyForFinancing(
+    function createDeal(
         address vendor,
         uint256 cost,
         uint256 installments,
         uint256 interval,
         string calldata assetRef
-    ) external onlyKyc returns (uint256 id) {
+    ) external nonReentrant returns (uint256 id) {
+        require(!blacklisted[msg.sender], "Wallet blacklisted from prior default");
         require(vendor != address(0) && vendor != msg.sender, "Invalid vendor");
         require(cost > 0, "Cost must be > 0");
         require(installments > 0, "Installments must be > 0");
         require(interval > 0, "Interval must be > 0");
         require(bytes(assetRef).length > 0, "Asset reference required");
 
+        uint256 deposit = (cost * depositBps) / 10000;
+        require(deposit > 0, "Deposit must be > 0");
+        uint256 total = cost + ((cost * markupBps) / 10000);
+
+        require(token.transferFrom(msg.sender, address(this), deposit), "Deposit lock failed");
+
         id = ++dealCount;
         deals[id] = Deal({
             sme: msg.sender,
             vendor: vendor,
             cost: cost,
-            total: 0,
+            total: total,
+            deposit: deposit,
             installments: installments,
             interval: interval,
             raised: 0,
             repaid: 0,
             paidCount: 0,
             fundedAt: 0,
-            approvals: 0,
-            status: Status.Applied,
+            status: Status.Open,
             assetRef: assetRef
         });
 
-        emit Applied(id, msg.sender, vendor, cost, installments, interval, assetRef);
+        emit DealCreated(id, msg.sender, vendor, cost, total, deposit, installments, interval, assetRef);
     }
 
     /**
-     * @notice Board member signs approval. Second signature locks total = cost + fixed markup.
+     * @notice Any wallet with settlement tokens can fund an Open deal.
+     *         Once you are in, funds are locked in. At 100% of cost, vendor is paid directly.
      */
-    function approve(uint256 id) external onlyBoard {
+    function fund(uint256 id, uint256 amount) external nonReentrant {
         Deal storage d = deals[id];
-        require(d.cost > 0, "Deal does not exist");
-        require(d.status == Status.Applied, "Not in Applied state");
-        require(!signed[id][msg.sender], "Already signed");
-
-        signed[id][msg.sender] = true;
-        d.approvals += 1;
-        emit BoardSigned(id, msg.sender, d.approvals);
-
-        if (d.approvals >= threshold) {
-            d.total = d.cost + ((d.cost * markupBps) / 10000);
-            d.status = Status.Approved;
-            emit Approved(id, d.cost, d.total);
-        }
-    }
-
-    /**
-     * @notice Board member rejects an application before it is approved.
-     */
-    function reject(uint256 id) external onlyBoard {
-        Deal storage d = deals[id];
-        require(d.cost > 0, "Deal does not exist");
-        require(d.status == Status.Applied, "Not in Applied state");
-
-        d.status = Status.Rejected;
-        emit Rejected(id, msg.sender);
-    }
-
-    /**
-     * @notice KYC-approved investor funds an approved deal.
-     *         When raised reaches cost, the contract disburses directly to the vendor.
-     */
-    function fund(uint256 id, uint256 amount) external onlyKyc nonReentrant {
-        Deal storage d = deals[id];
-        require(d.status == Status.Approved, "Deal not open for funding");
+        require(d.status == Status.Open, "Deal not open for funding");
+        require(msg.sender != d.sme && msg.sender != d.vendor, "SME/Vendor cannot self-fund");
         require(amount > 0, "Amount must be > 0");
         require(d.raised + amount <= d.cost, "Exceeds asset cost");
 
@@ -231,7 +175,8 @@ contract OpenSpaceMurabaha {
     }
 
     /**
-     * @notice SME repays fixed instalments; final instalment clears any rounding remainder.
+     * @notice SME repays fixed instalments; final instalment clears any rounding remainder
+     *         and automatically refunds the SME's locked security deposit.
      */
     function repay(uint256 id) external nonReentrant {
         Deal storage d = deals[id];
@@ -254,12 +199,15 @@ contract OpenSpaceMurabaha {
 
         if (d.repaid == d.total) {
             d.status = Status.Closed;
-            emit Closed(id);
+            uint256 depositToReturn = d.deposit;
+            d.deposit = 0;
+            require(token.transfer(d.sme, depositToReturn), "Deposit refund failed");
+            emit Closed(id, depositToReturn);
         }
     }
 
     /**
-     * @notice Investors pull their pro-rata share of repayments made so far.
+     * @notice Investors pull their pro-rata share of repayments (and slashed deposit if defaulted).
      */
     function claim(uint256 id) external nonReentrant {
         Deal storage d = deals[id];
@@ -278,17 +226,24 @@ contract OpenSpaceMurabaha {
     }
 
     /**
-     * @notice Board flags a deal as Defaulted if an instalment is overdue past the grace period.
-     *         No compounding interest or late penalty is added to d.total.
+     * @notice Permissionless default trigger: ANYONE can call once due date + grace expires.
+     *         No board vote needed. Forfeits SME's locked deposit pro-rata to investors
+     *         and permanently blacklists the SME wallet, with 0% compounding penalty interest.
      */
-    function markDefault(uint256 id) external onlyBoard {
+    function triggerDefault(uint256 id) external nonReentrant {
         Deal storage d = deals[id];
         require(d.status == Status.Funded, "Deal not active");
         uint256 nextDueDate = d.fundedAt + ((d.paidCount + 1) * d.interval);
         require(block.timestamp > nextDueDate + grace, "Grace period not expired");
 
         d.status = Status.Defaulted;
-        emit Defaulted(id, msg.sender);
+        blacklisted[d.sme] = true;
+
+        uint256 slashed = d.deposit;
+        d.deposit = 0;
+        d.repaid += slashed; // Distributed pro-rata to investors via claim()
+
+        emit Defaulted(id, msg.sender, slashed);
     }
 
     /**
@@ -296,8 +251,8 @@ contract OpenSpaceMurabaha {
      */
     function outstanding(uint256 id) external view returns (uint256) {
         Deal storage d = deals[id];
+        if (d.status == Status.Closed || d.status == Status.Defaulted) return 0;
         if (d.total <= d.repaid) return 0;
         return d.total - d.repaid;
     }
 }
-

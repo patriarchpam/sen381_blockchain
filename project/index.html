@@ -899,21 +899,9 @@
   <div class="sub-bar">
     <div class="sub-bar-inner">
       <div class="role-selector-group">
-        <span class="role-label">Active Wallet Role:</span>
-        <button class="role-pill" onclick="switchRole('admin')" id="role-admin">
-          <span class="role-dot"></span> Admin
-        </button>
+        <span class="role-label">Active Wallet:</span>
         <button class="role-pill active" onclick="switchRole('sme')" id="role-sme">
           <span class="role-dot"></span> SME (Borrower)
-        </button>
-        <button class="role-pill" onclick="switchRole('board1')" id="role-board1">
-          <span class="role-dot"></span> Board #1
-        </button>
-        <button class="role-pill" onclick="switchRole('board2')" id="role-board2">
-          <span class="role-dot"></span> Board #2
-        </button>
-        <button class="role-pill" onclick="switchRole('board3')" id="role-board3">
-          <span class="role-dot"></span> Board #3
         </button>
         <button class="role-pill" onclick="switchRole('investor1')" id="role-investor1">
           <span class="role-dot"></span> Investor 1 (40%)
@@ -922,19 +910,21 @@
           <span class="role-dot"></span> Investor 2 (60%)
         </button>
         <button class="role-pill" onclick="switchRole('vendor')" id="role-vendor">
-          <span class="role-dot"></span> Vendor (Asset Seller)
+          <span class="role-dot"></span> Vendor (Seller)
         </button>
-        <button class="role-pill attacker" onclick="switchRole('attacker')" id="role-attacker">
-          <span class="role-dot" style="background:#fff"></span> Tamper / Non-KYC
-        </button>
+          <button class="role-pill" onclick="switchRole('anyone')" id="role-anyone">
+            <span class="role-dot"></span> Any Caller (Trigger Default)
+          </button>
       </div>
 
       <div class="chain-telemetry">
         <div class="telemetry-chip">Contract: <span class="val">OpenSpaceMurabaha.sol</span></div>
-        <div class="telemetry-chip">Markup: <span class="val">10% (1000 bps)</span></div>
-        <div class="telemetry-chip">Board Gate: <span class="val">2 of 3 Sigs</span></div>
+        <div class="telemetry-chip">Fixed Markup: <span class="val">10%</span></div>
+        <div class="telemetry-chip">Board Approval: <span class="val">2 of 3 Sigs</span></div>
+        <div class="telemetry-chip">Upfront Deposit: <span class="val">10% Locked</span></div>
+        <div class="telemetry-chip">No Admin / No Board: <span class="val">Code-Policed</span></div>
         <div class="telemetry-chip">Block: <span class="val" id="blockNumDisplay">#104</span></div>
-        <div class="telemetry-chip">Chain Clock: <span class="val" id="clockDisplay">Day 0</span></div>
+        <span id="clockDisplay" style="display:none;">Day 0</span>
         <button class="btn-web3" onclick="connectMetaMask()" id="btnConnectWallet">Connect MetaMask / EVM</button>
       </div>
     </div>
@@ -943,302 +933,366 @@
   <!-- MAIN WORKSPACE -->
   <div class="main-container">
 
-    <!-- 5-MINUTE DEFENSE ONE-CLICK DEMO BAR -->
+    <!-- GUIDED WALKTHROUGH BAR -->
     <div class="demo-strip">
       <div class="demo-strip-title">
-        <span>⚡ 5-Minute Defense Walkthrough (Slide 13 &amp; 17 Worked Example: ₦2,000,000 Cost + 10% Markup =
-          ₦2,200,000):</span>
+        <span>⚡ Guided Deal Walkthrough (Worked Example: ₦2,000,000 Equipment + 10% Fixed Profit = ₦2,200,000):</span>
+        <span>⚡ Guided Deal Walkthrough (Zero-Emotion Code Rules: ₦2,000,000 Equipment + ₦200,000 Deposit Lock):</span>
       </div>
       <div class="demo-steps">
         <button class="demo-btn" onclick="runDemoStep(1)">1. SME Apply (₦2M)</button>
         <button class="demo-btn" onclick="runDemoStep(2)">2. Board 2/3 Approve (Locks ₦2.2M)</button>
-        <button class="demo-btn" onclick="runDemoStep(3)">3. Investors Fund (Auto-Pays Vendor)</button>
+        <button class="demo-btn" onclick="runDemoStep(3)">3. Investors Fund (Auto-Pays Seller)</button>
         <button class="demo-btn" onclick="runDemoStep(4)">4. SME Repay Instalment (₦550k)</button>
-        <button class="demo-btn" onclick="runDemoStep(5)">5. Investors Claim Pro-Rata</button>
-        <button class="demo-btn danger" onclick="runDemoStep(6)">6. Tamper Test (Revert!)</button>
-        <button class="demo-btn reset" onclick="resetChainSimulation()">↺ Reset Chain</button>
+        <button class="demo-btn" onclick="runDemoStep(5)">5. Investors Claim Share</button>
+        <button class="demo-btn danger" onclick="runDemoStep(6)">6. Test Unauthorized Access (Blocked!)</button>
+        <button class="demo-btn" onclick="runDemoStep(1)">1. SME Create Deal (Locks ₦200k Deposit)</button>
+        <button class="demo-btn" onclick="runDemoStep(2)">2. Investors Fund (Auto-Pays Seller ₦2M)</button>
+        <button class="demo-btn" onclick="runDemoStep(3)">3. SME Repay Instalment (₦550k)</button>
+        <button class="demo-btn" onclick="runDemoStep(4)">4. Investors Claim Share</button>
+        <button class="demo-btn danger" onclick="runDemoStep(5)">5. Test Self-Fund / Bad Call (Blocked!)</button>
+        <button class="demo-btn reset" onclick="resetChainSimulation()">↺ Reset</button>
       </div>
     </div>
 
-    <!-- DEAL STATUS STATE MACHINE PIPELINE (SLIDE 7) -->
+    <!-- PLAIN-ENGLISH INTERFACE GUIDE -->
+    <details
+      style="background:var(--os-white); border:1px solid var(--os-border); border-radius:10px; padding:0.75rem 1.15rem; box-shadow:var(--shadow-sm);">
+      <summary style="cursor:pointer; font-weight:700; color:var(--os-green); font-size:0.93rem;">
+        📖 How to Read This Screen (Click to Expand Plain-English Guide)
+        📖 How This Trustless System Works (No Admin, No Voting Boards — Code &amp; Money Only)
+      </summary>
+      <div
+        style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem; margin-top:0.75rem; font-size:0.82rem; color:var(--os-text);">
+        <div
+          style="background:var(--os-bg); padding:0.65rem; border-radius:8px; border-left:3px solid var(--os-green);">
+          <strong>1. Top Role Bar:</strong> Switch who is using the app (Admin, SME, Board, Investor, Seller, or an
+          Unverified User).
+          <strong>1. Upfront Deposit Lock:</strong> No board approval needed. The SME must lock 10% (₦200k) upfront to
+          open a deal.
+        </div>
+        <div
+          style="background:var(--os-bg); padding:0.65rem; border-radius:8px; border-left:3px solid var(--os-gold-dark);">
+          <strong>2. Deal Stage Tracker:</strong> Shows where the deal currently is—from <em>Applied</em> to
+          <em>Approved</em>, <em>Funded</em>, and <em>Closed</em>.
+          <strong>2. Once You Are In, You Are In:</strong> Locked funds cannot be pulled out early; terms cannot be
+          changed by anyone.
+        </div>
+        <div
+          style="background:var(--os-bg); padding:0.65rem; border-radius:8px; border-left:3px solid var(--os-green);">
+          <strong>3. Left Panel (Actions):</strong> Shows only the buttons the currently selected person is allowed to
+          press.
+          <strong>3. Seller Paid Directly:</strong> When investors fill the pool, ₦2M goes straight to the Seller—never
+          to the SME.
+        </div>
+        <div
+          style="background:var(--os-bg); padding:0.65rem; border-radius:8px; border-left:3px solid var(--os-gold-dark);">
+          <strong>4. Center Panel (Deal Details):</strong> Shows the equipment cost, locked total, funding/repayment
+          bars, and off-chain invoice/title status.
+          <strong>4. Automatic Default Penalty:</strong> If overdue past grace, <em>anyone</em> can trigger default: the
+          SME's ₦200k deposit goes to investors and the wallet is auto-blacklisted.
+        </div>
+        <div
+          style="background:var(--os-bg); padding:0.65rem; border-radius:8px; border-left:3px solid var(--os-green);">
+          <strong>5. Right Panel (Wallets &amp; Log):</strong> Shows every wallet's Naira token balance and a live
+          blockchain log of every approved or blocked action.
+        </div>
+      </div>
+    </details>
+
+    <!-- DEAL STATUS STATE MACHINE PIPELINE -->
     <div class="state-pipeline-card">
       <div class="pipeline-header">
-        <h2>On-Chain Deal State Machine (Deal #1 — Status Enum)</h2>
+        <h2>Deal Stage Tracker (Current Status of Deal #1)</h2>
         <div style="font-size:0.82rem; color:var(--os-muted);">
-          Only valid role transactions transition states; illegal jumps immediately revert.
+          Deals move strictly in order; unauthorized or out-of-order actions are automatically blocked.
+          No voting boards or manual overrides — capital &amp; timestamps move the deal automatically.
         </div>
       </div>
       <div class="pipeline-nodes">
         <div class="state-node" id="st-Applied">
-          <span class="enum-idx">Status(0)</span>
-          <div class="state-name">Applied</div>
-          <div class="state-rule">applyForFinancing()</div>
-        </div>
-        <div class="state-node" id="st-Approved">
-          <span class="enum-idx">Status(1)</span>
-          <div class="state-name">Approved</div>
-          <div class="state-rule">approve() [2 of 3 Sigs]</div>
-        </div>
-        <div class="state-node" id="st-Funded">
-          <span class="enum-idx">Status(2)</span>
-          <div class="state-name">Funded</div>
-          <div class="state-rule">fund() == cost → Vendor</div>
-        </div>
-        <div class="state-node" id="st-Closed">
-          <span class="enum-idx">Status(3)</span>
-          <div class="state-name">Closed</div>
-          <div class="state-rule">Final repay() → Ownership</div>
-        </div>
-        <div class="state-node" id="st-Defaulted">
-          <span class="enum-idx">Status(4)</span>
-          <div class="state-name">Defaulted</div>
-          <div class="state-rule">markDefault() [0% Penalty]</div>
-        </div>
-        <div class="state-node" id="st-Rejected">
-          <span class="enum-idx">Status(5)</span>
-          <div class="state-name">Rejected</div>
-          <div class="state-rule">reject() [Board Gate]</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3-COLUMN GRID -->
-    <div class="workspace-grid">
-
-      <!-- LEFT COLUMN: ROLE-SPECIFIC SMART CONTRACT FUNCTIONS -->
-      <div>
-        <div class="panel-card">
-          <div class="panel-header">
-            <h3>Role Contract Controls</h3>
-            <span class="tag" id="activeRoleBadge">SME (Borrower)</span>
-          </div>
-          <div class="panel-body">
-
-            <!-- Active Wallet Info -->
-            <div class="active-wallet-banner">
-              <div class="w-role">
-                <span id="bannerRoleName">SME (Borrower)</span>
-                <span class="kyc-tag yes" id="bannerKycBadge">KYC Whitelisted</span>
-              </div>
-              <div class="w-addr" id="bannerAddress">0xSME0...1104</div>
-              <div class="w-bal">Balance: <span id="bannerBalance">₦5,000,000</span> osNGN</div>
+          <div class="pipeline-nodes" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="state-node" id="st-Open">
+              <span class="enum-idx">Status(0)</span>
+              <div class="state-name">Applied</div>
+              <div class="state-rule">applyForFinancing()</div>
+              <div class="state-name">Open</div>
+              <div class="state-rule">createDeal() [10% Deposit Locked]</div>
             </div>
-
-            <!-- Dynamic Function Controls Container -->
-            <div id="roleFunctionsContainer"></div>
-
-          </div>
-        </div>
-      </div>
-
-      <!-- CENTER COLUMN: ON-CHAIN DEAL STRUCT & FLOW OF FUNDS -->
-      <div>
-        <div class="panel-card">
-          <div class="panel-header">
-            <h3>On-Chain Deal Struct Inspector (`deals[1]`)</h3>
-            <span class="tag" id="dealAssetRefTag">No Active Deal</span>
-          </div>
-          <div class="panel-body">
-
-            <!-- Key Financial Metrics -->
-            <div class="deal-metrics-grid">
-              <div class="metric-tile">
-                <div class="m-label">Asset Cost (`d.cost`)</div>
-                <div class="m-val" id="mCost">₦0</div>
-                <div class="m-sub">Paid directly to Vendor</div>
+            <div class="state-node" id="st-Approved">
+              <div class="state-node" id="st-Funded">
+                <span class="enum-idx">Status(1)</span>
+                <div class="state-name">Approved</div>
+                <div class="state-rule">approve() [2 of 3 Sigs]</div>
               </div>
-              <div class="metric-tile">
-                <div class="m-label">Locked Total (`d.total`)</div>
-                <div class="m-val" id="mTotal">₦0</div>
-                <div class="m-sub" id="mMarkupSub">Cost + 10% Fixed Markup</div>
+              <div class="state-node" id="st-Funded">
+                <span class="enum-idx">Status(2)</span>
+                <div class="state-name">Funded</div>
+                <div class="state-rule">fund() == cost → Vendor</div>
+                <div class="state-rule">fund() == cost → Pays Seller</div>
               </div>
-              <div class="metric-tile">
-                <div class="m-label">Outstanding (`outstanding(1)`)</div>
-                <div class="m-val" id="mOutstanding">₦0</div>
-                <div class="m-sub" id="mInstalmentSub">0 / 0 Instalments Paid</div>
+              <div class="state-node" id="st-Closed">
+                <span class="enum-idx">Status(3)</span>
+                <span class="enum-idx">Status(2)</span>
+                <div class="state-name">Closed</div>
+                <div class="state-rule">Final repay() → Ownership</div>
+                <div class="state-rule">Final repay() → Deposit Refunded</div>
               </div>
-            </div>
-
-            <!-- Pool Funding Progress -->
-            <div class="progress-section">
-              <div class="progress-top">
-                <span>1. Investor Pool Funding (`d.raised` / `d.cost`)</span>
-                <span id="fundingProgressText">₦0 / ₦0 (0%)</span>
+              <div class="state-node" id="st-Defaulted">
+                <span class="enum-idx">Status(4)</span>
+                <span class="enum-idx">Status(3)</span>
+                <div class="state-name">Defaulted</div>
+                <div class="state-rule">markDefault() [0% Penalty]</div>
+                <div class="state-rule">triggerDefault() → Deposit Slashed</div>
               </div>
-              <div class="progress-bar-bg">
-                <div class="progress-bar-fill" id="fundingProgressBar"></div>
-              </div>
-              <div style="font-size:0.75rem; color:var(--os-muted); margin-top:4px;" id="vendorPayoutNote">
-                Escrow Rule: Contract holds investor funds until 100% of cost is reached, then transfers atomically to
-                Vendor.
-              </div>
-            </div>
-
-            <!-- SME Repayment Progress -->
-            <div class="progress-section">
-              <div class="progress-top">
-                <span>2. SME Instalment Repayment (`d.repaid` / `d.total`)</span>
-                <span id="repayProgressText">₦0 / ₦0 (0%)</span>
-              </div>
-              <div class="progress-bar-bg">
-                <div class="progress-bar-fill" id="repayProgressBar"></div>
-              </div>
-              <div style="font-size:0.75rem; color:var(--os-muted); margin-top:4px;">
-                Pro-Rata Rule: Investors call <code>claim(1)</code> at any time to pull their exact share of repayments.
-              </div>
-            </div>
-
-            <!-- Raw Solidity Struct Fields Table -->
-            <table class="struct-table">
-              <thead>
-                <tr>
-                  <th>Solidity Field</th>
-                  <th>Value in `deals[1]`</th>
-                  <th> Rule / Guard</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="mono">sme / vendor</td>
-                  <td class="mono" id="tbSmeVendor">—</td>
-                  <td>Direct vendor payout prevents diversion</td>
-                </tr>
-                <tr>
-                  <td class="mono">approvals / threshold</td>
-                  <td class="mono" id="tbApprovals">0 / 2 signatures</td>
-                  <td>2-of-3 Board multi-sig locks `d.total`</td>
-                </tr>
-                <tr>
-                  <td class="mono">installments / paidCount</td>
-                  <td class="mono" id="tbInstallments">0 / 0</td>
-                  <td>Last instalment clears rounding remainder</td>
-                </tr>
-                <tr>
-                  <td class="mono">Investor 1 Stake (40%)</td>
-                  <td class="mono" id="tbInv1">Stake: ₦0 | Claimed: ₦0</td>
-                  <td>Entitled: <span id="tbInv1Entitled">₦0</span></td>
-                </tr>
-                <tr>
-                  <td class="mono">Investor 2 Stake (60%)</td>
-                  <td class="mono" id="tbInv2">Stake: ₦0 | Claimed: ₦0</td>
-                  <td>Entitled: <span id="tbInv2Entitled">₦0</span></td>
-                </tr>
-                <tr>
-                  <td class="mono">Next Due + Grace (7d)</td>
-                  <td class="mono" id="tbDueGrace">—</td>
-                  <td>Default adds 0% compounding penalty</td>
-                </tr>
-              </tbody>
-            </table>
-
-          </div>
-        </div>
-
-        <!-- OFF-CHAIN SUPABASE & TRUSTED INPUTS LAYER (SLIDE 8 & 12) -->
-        <div class="panel-card">
-          <div class="panel-header">
-            <h3>Hybrid Architecture: Off-Chain Supabase &amp; Legal Layer (Slide 8 &amp; 12)</h3>
-            <span class="tag">Off-Chain Data Model</span>
-          </div>
-          <div class="panel-body">
-            <div class="offchain-grid">
-              <div class="offchain-box">
-                <h4>1. Vendor Invoice &amp; Hash</h4>
-                <div><strong>Ref:</strong> <code id="offAssetRef">INV-2026-SOLAR-01</code></div>
-                <div><strong>SHA-256:</strong> <code>0x8f9c...4e21</code></div>
-                <div style="margin-top:4px; color:var(--os-muted);">PDF stored in Supabase Storage; hash anchored
-                  on-chain in <code>assetRef</code>.</div>
-              </div>
-              <div class="offchain-box">
-                <h4>2. KYC &amp; Corporate Registry</h4>
-                <div><strong>CAC / BVN Status:</strong> Verified</div>
-                <div><strong>Admin Gate:</strong> <code>setKyc(addr, true)</code></div>
-                <div style="margin-top:4px; color:var(--os-muted);">PII stays private in Supabase; only boolean
-                  whitelist lives on-chain.</div>
-              </div>
-              <div class="offchain-box">
-                <h4>3. Off-Chain Title Transfer</h4>
-                <div><strong>Trigger:</strong> <code>Closed(id)</code> Event</div>
-                <div><strong>Title Status:</strong> <span id="offTitleStatus"
-                    style="font-weight:700; color:var(--os-gold-dark);">Held by Financier Pool</span></div>
-                <div style="margin-top:4px; color:var(--os-muted);">Legal ownership transfers to SME once final
-                  instalment fires <code>Closed</code>.</div>
+              <div class="state-node" id="st-Rejected">
+                <span class="enum-idx">Status(5)</span>
+                <div class="state-name">Rejected</div>
+                <div class="state-rule">reject() [Board Gate]</div>
               </div>
             </div>
           </div>
+
+          <!-- 3-COLUMN GRID -->
+          <div class="workspace-grid">
+
+            <!-- LEFT COLUMN: ROLE-SPECIFIC SMART CONTRACT FUNCTIONS -->
+            <div>
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h3>Role Contract Controls</h3>
+                  <span class="tag" id="activeRoleBadge">SME (Borrower)</span>
+                </div>
+                <div class="panel-body">
+
+                  <!-- Active Wallet Info -->
+                  <div class="active-wallet-banner">
+                    <div class="w-role">
+                      <span id="bannerRoleName">SME (Borrower)</span>
+                      <span class="kyc-tag yes" id="bannerKycBadge">KYC Whitelisted</span>
+                    </div>
+                    <div class="w-addr" id="bannerAddress">0xSME0...1104</div>
+                    <div class="w-bal">Balance: <span id="bannerBalance">₦5,000,000</span> osNGN</div>
+                  </div>
+
+                  <!-- Dynamic Function Controls Container -->
+                  <div id="roleFunctionsContainer"></div>
+
+                </div>
+              </div>
+            </div>
+
+            <!-- CENTER COLUMN: ON-CHAIN DEAL DETAILS & FLOW OF FUNDS -->
+            <div>
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h3>Live Deal Summary (Deal #1)</h3>
+                  <span class="tag" id="dealAssetRefTag">No Active Deal</span>
+                </div>
+                <div class="panel-body">
+
+                  <!-- Key Financial Metrics -->
+                  <div class="deal-metrics-grid">
+                    <div class="metric-tile">
+                      <div class="m-label">Equipment Cost</div>
+                      <div class="m-val" id="mCost">₦0</div>
+                      <div class="m-sub">Paid directly to Seller</div>
+                    </div>
+                    <div class="metric-tile">
+                      <div class="m-label">Locked Total Price</div>
+                      <div class="m-val" id="mTotal">₦0</div>
+                      <div class="m-sub" id="mMarkupSub">Cost + 10% Fixed Profit</div>
+                    </div>
+                    <div class="metric-tile">
+                      <div class="m-label">Remaining Balance</div>
+                      <div class="m-val" id="mOutstanding">₦0</div>
+                      <div class="m-sub" id="mInstalmentSub">0 / 0 Instalments Paid</div>
+                    </div>
+                  </div>
+
+                  <!-- Pool Funding Progress -->
+                  <div class="progress-section">
+                    <div class="progress-top">
+                      <span>1. Investor Pool Funding (Raised vs. Cost)</span>
+                      <span id="fundingProgressText">₦0 / ₦0 (0%)</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                      <div class="progress-bar-fill" id="fundingProgressBar"></div>
+                    </div>
+                    <div style="font-size:0.75rem; color:var(--os-muted); margin-top:4px;" id="vendorPayoutNote">
+                      Escrow Rule: The contract holds investor money until 100% of the cost is raised, then pays the
+                      Seller
+                      directly.
+                    </div>
+                  </div>
+
+                  <!-- SME Repayment Progress -->
+                  <div class="progress-section">
+                    <div class="progress-top">
+                      <span>2. Business Repayment Progress (Paid vs. Total)</span>
+                      <span id="repayProgressText">₦0 / ₦0 (0%)</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                      <div class="progress-bar-fill" id="repayProgressBar"></div>
+                    </div>
+                    <div style="font-size:0.75rem; color:var(--os-muted); margin-top:4px;">
+                      Payout Rule: Investors click <strong>Withdraw Share</strong> anytime to collect their exact
+                      percentage
+                      of repayments.
+                    </div>
+                  </div>
+
+                  <!-- Deal Details Table -->
+                  <table class="struct-table">
+                    <thead>
+                      <tr>
+                        <th>Deal Field</th>
+                        <th>Current Value</th>
+                        <th>Smart Contract Rule</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="mono">Borrower → Seller</td>
+                        <td class="mono" id="tbSmeVendor">—</td>
+                        <td>Direct seller payout stops cash diversion</td>
+                      </tr>
+                      <tr>
+                        <td class="mono">Board Signatures</td>
+                        <td class="mono" id="tbApprovals">0 / 2 signatures</td>
+                        <td>2 of 3 Board approvals lock the total price</td>
+                        <td class="mono">Locked SME Deposit (10%)</td>
+                        <td class="mono" id="tbApprovals">₦0</td>
+                        <td>Refunded on close; forfeited to investors on default</td>
+                      </tr>
+                      <tr>
+                        <td class="mono">Instalment Plan</td>
+                        <td class="mono" id="tbInstallments">0 / 0</td>
+                        <td>Final payment clears any rounding remainder</td>
+                      </tr>
+                      <tr>
+                        <td class="mono">Investor 1 (40%)</td>
+                        <td class="mono" id="tbInv1">Stake: ₦0 | Claimed: ₦0</td>
+                        <td>Entitled: <span id="tbInv1Entitled">₦0</span></td>
+                      </tr>
+                      <tr>
+                        <td class="mono">Investor 2 (60%)</td>
+                        <td class="mono" id="tbInv2">Stake: ₦0 | Claimed: ₦0</td>
+                        <td>Entitled: <span id="tbInv2Entitled">₦0</span></td>
+                      </tr>
+                      <tr>
+                        <td class="mono">Due Date &amp; Grace</td>
+                        <td class="mono" id="tbDueGrace">—</td>
+                        <td>Default adds 0% late-payment interest</td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                </div>
+              </div>
+
+              <!-- OFF-CHAIN SUPABASE & TRUSTED INPUTS LAYER -->
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h3>Off-Chain Records (Supabase &amp; Legal Paperwork)</h3>
+                  <span class="tag">Off-Chain Storage</span>
+                </div>
+                <div class="panel-body">
+                  <div class="offchain-grid">
+                    <div class="offchain-box">
+                      <h4>1. Vendor Invoice &amp; Hash</h4>
+                      <div><strong>Ref:</strong> <code id="offAssetRef">INV-2026-SOLAR-01</code></div>
+                      <div><strong>SHA-256:</strong> <code>0x8f9c...4e21</code></div>
+                      <div style="margin-top:4px; color:var(--os-muted);">PDF stored in Supabase Storage; hash anchored
+                        on-chain in <code>assetRef</code>.</div>
+                    </div>
+                    <div class="offchain-box">
+                      <h4>2. Code-Policed Wallet Criteria</h4>
+                      <div><strong>Access Rule:</strong> 10% Deposit Lock</div>
+                      <div><strong>Auto-Ban:</strong> <code>blacklisted[sme]</code></div>
+                      <div style="margin-top:4px; color:var(--os-muted);">No admin approval needed; defaulting wallets are permanently blocked by code.</div>
+                    </div>
+                    <div class="offchain-box">
+                      <h4>3. Off-Chain Title Transfer</h4>
+                      <div><strong>Trigger:</strong> <code>Closed(id)</code> Event</div>
+                      <div><strong>Title Status:</strong> <span id="offTitleStatus"
+                          style="font-weight:700; color:var(--os-gold-dark);">Held by Financier Pool</span></div>
+                      <div style="margin-top:4px; color:var(--os-muted);">Legal ownership transfers to SME once final
+                        instalment fires <code>Closed</code>.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT COLUMN: ERC20 BALANCES & IMMUTABLE EVENT STREAM -->
+            <div>
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h3>Wallet Token Balances (osNGN)</h3>
+                  <span class="tag">ERC-20 Ledger</span>
+                </div>
+                <div class="panel-body">
+                  <div class="wallet-list" id="walletBalancesList"></div>
+                </div>
+              </div>
+
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h3>Blockchain Activity &amp; Blocked Actions Log</h3>
+                  <span class="tag" id="eventCountTag">0 Events</span>
+                </div>
+                <div class="panel-body">
+                  <div class="event-stream" id="eventStreamContainer"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
-      </div>
 
-      <!-- RIGHT COLUMN: ERC20 BALANCES & IMMUTABLE EVENT STREAM -->
-      <div>
-        <div class="panel-card">
-          <div class="panel-header">
-            <h3>ERC-20 Settlement Token Ledger (`osNGN`)</h3>
-            <span class="tag">IERC20 Balances</span>
-          </div>
-          <div class="panel-body">
-            <div class="wallet-list" id="walletBalancesList"></div>
-          </div>
-        </div>
+        <!-- TOAST NOTIFICATION -->
+        <div id="toastBanner"></div>
 
-        <div class="panel-card">
-          <div class="panel-header">
-            <h3>Immutable EVM Event &amp; Revert Log</h3>
-            <span class="tag" id="eventCountTag">0 Events</span>
-          </div>
-          <div class="panel-body">
-            <div class="event-stream" id="eventStreamContainer"></div>
-          </div>
-        </div>
-      </div>
+        <!-- FOOTER -->
+        <footer>
+          OpenSpace Finance (OpenSpace Ledger) — Solidity 0.8.26 Murabaha Smart Contract Interface &nbsp;|&nbsp;
+          Pam Patriarch (VUG/SEN/24/12478) &nbsp;|&nbsp; Lecturer: Dr. Valentine Chibueze
+        </footer>
 
-    </div>
-  </div>
-
-  <!-- TOAST NOTIFICATION -->
-  <div id="toastBanner"></div>
-
-  <!-- FOOTER -->
-  <footer>
-    OpenSpace Finance (OpenSpace Ledger) — Solidity 0.8.26 Murabaha Smart Contract Interface &nbsp;|&nbsp;
-    Pam Patriarch (VUG/SEN/24/12478) &nbsp;|&nbsp; Lecturer: Dr. Valentine Chibueze
-  </footer>
-
-  <script>
+        <script>
     // ============================================================================
-    // OPENSPACE MURABAHA DETERMINISTIC EVM STATE ENGINE (SOLIDITY 0.8.26 MIRROR)
+    // OPENSPACE MURABAHA TRUSTLESS EVM STATE ENGINE (NO ADMIN / NO BOARD)
     // ============================================================================
-    const MARKUP_BPS = 1000; // 10.00% fixed markup
-    const THRESHOLD = 2;     // 2-of-3 Board signatures
-    const GRACE_DAYS = 7;    // 7-day grace period
+    const MARKUP_BPS = 1000;  // 10.00% fixed markup
+    const DEPOSIT_BPS = 1000; // 10.00% upfront SME security deposit
+    const GRACE_DAYS = 7;     // 7-day grace period
 
     let currentRole = 'sme';
     let blockNumber = 104;
     let chainDay = 0;
 
     let wallets = {};
+    let blacklisted = {};
     let deal = null;
     let eventsLog = [];
 
     function initSimulationState() {
       blockNumber = 104;
       chainDay = 0;
+      blacklisted = {};
       wallets = {
-        admin: { id: 'admin', name: 'Admin (Deployer)', addr: '0xAD01...9001', kyc: true, board: false, balance: 0 },
-        board1: { id: 'board1', name: 'Board Member #1', addr: '0xBD01...2001', kyc: true, board: true, balance: 0 },
-        board2: { id: 'board2', name: 'Board Member #2', addr: '0xBD02...2002', kyc: true, board: true, balance: 0 },
-        board3: { id: 'board3', name: 'Board Member #3', addr: '0xBD03...2003', kyc: true, board: true, balance: 0 },
-        sme: { id: 'sme', name: 'SME Borrower (AgroTech)', addr: '0xSME0...1104', kyc: true, board: false, balance: 2500000 },
-        investor1: { id: 'investor1', name: 'Investor 1 (40% Pool)', addr: '0x1NV1...4001', kyc: true, board: false, balance: 2000000 },
-        investor2: { id: 'investor2', name: 'Investor 2 (60% Pool)', addr: '0x1NV2...6002', kyc: true, board: false, balance: 3000000 },
-        vendor: { id: 'vendor', name: 'Vendor (SolarEquip Ltd)', addr: '0xVEND...8800', kyc: true, board: false, balance: 0 },
-        contract: { id: 'contract', name: 'OpenSpaceMurabaha Pool', addr: '0x05FA...C0DE', kyc: true, board: false, balance: 0 },
-        attacker: { id: 'attacker', name: 'Unverified / Attacker', addr: '0xDEAD...BEEF', kyc: false, board: false, balance: 1000000 }
+        sme:       { id: 'sme',       name: 'SME Borrower (AgroTech)',  addr: '0xSME0...1104', balance: 2500000 },
+        investor1: { id: 'investor1', name: 'Investor 1 (40% Pool)',    addr: '0x1NV1...4001', balance: 2000000 },
+        investor2: { id: 'investor2', name: 'Investor 2 (60% Pool)',    addr: '0x1NV2...6002', balance: 3000000 },
+        vendor:    { id: 'vendor',    name: 'Vendor (SolarEquip Ltd)',  addr: '0xVEND...8800', balance: 0 },
+        contract:  { id: 'contract',  name: 'OpenSpaceMurabaha Pool',   addr: '0x05FA...C0DE', balance: 0 },
+        anyone:    { id: 'anyone',    name: 'Any Caller / Watchdog',    addr: '0xANY0...7777', balance: 500000 }
       };
 
       deal = null;
       eventsLog = [];
-      emitEvent('ContractDeployed', 'OpenSpaceMurabaha(token, [board1,board2,board3], 1000 bps, 7d grace)', 'gold-ev');
+      emitEvent('ContractDeployed', 'OpenSpaceMurabaha(token, 10% markup, 10% deposit, 7d grace) — No Admin, No Board', 'gold-ev');
       renderAll();
     }
 
@@ -1277,104 +1331,69 @@
 
     function revertTx(reason) {
       emitEvent('EVM REVERT', `require() failed: "${reason}" (Caller: ${wallets[currentRole].name})`, 'revert');
-      showToast(`Transaction Reverted: ${reason}`, true);
+      showToast(`Blocked by Contract: ${reason}`, true);
       renderAll();
     }
 
     // ============================================================================
-    // SOLIDITY CONTRACT FUNCTIONS (EXACT LOGIC OF OpenSpaceMurabaha.sol)
+    // TRUSTLESS SOLIDITY CONTRACT FUNCTIONS
     // ============================================================================
 
-    function txSetKyc(targetKey, statusBool) {
-      if (currentRole !== 'admin') return revertTx('Only admin');
-      wallets[targetKey].kyc = statusBool;
-      emitEvent('KycUpdated', `account=${wallets[targetKey].addr}, approved=${statusBool}`);
-      showToast(`KYC status for ${wallets[targetKey].name} set to ${statusBool}`);
-      renderAll();
-    }
-
-    function txApplyForFinancing(cost, installments, intervalDays, assetRef) {
+    function txCreateDeal(cost, installments, intervalDays, assetRef) {
       const caller = wallets[currentRole];
-      if (!caller.kyc) return revertTx('KYC required');
+      if (blacklisted[currentRole]) return revertTx('Wallet blacklisted from prior default');
+      cost = Number(cost);
+      installments = Number(installments);
+      intervalDays = Number(intervalDays);
       if (cost <= 0) return revertTx('Cost must be > 0');
       if (installments <= 0) return revertTx('Installments must be > 0');
+      if (intervalDays <= 0) return revertTx('Interval must be > 0');
       if (!assetRef || assetRef.trim() === '') return revertTx('Asset reference required');
+
+      const deposit = Math.floor((cost * DEPOSIT_BPS) / 10000);
+      const total = cost + Math.floor((cost * MARKUP_BPS) / 10000);
+      if (caller.balance < deposit) return revertTx('Insufficient balance for 10% upfront deposit');
+
+      caller.balance -= deposit;
+      wallets.contract.balance += deposit;
 
       deal = {
         id: 1,
-        sme: 'sme',
+        sme: currentRole,
         vendor: 'vendor',
-        cost: Number(cost),
-        total: 0,
-        installments: Number(installments),
-        intervalDays: Number(intervalDays),
+        cost,
+        total,
+        deposit,
+        installments,
+        intervalDays,
         raised: 0,
         repaid: 0,
         paidCount: 0,
         fundedDay: 0,
-        approvals: 0,
-        status: 'Applied',
+        status: 'Open',
         assetRef: assetRef.trim(),
-        signed: { board1: false, board2: false, board3: false },
         stake: { investor1: 0, investor2: 0 },
         claimed: { investor1: 0, investor2: 0 }
       };
 
       emitEvent(
-        'Applied(id=1)',
-        `sme=${wallets.sme.addr}, vendor=${wallets.vendor.addr}, cost=${formatNGN(cost)}, installments=${installments}, ref="${assetRef}"`
+        'DealCreated(id=1)',
+        `sme=${caller.addr}, cost=${formatNGN(cost)}, lockedTotal=${formatNGN(total)}, upfrontDepositLocked=${formatNGN(deposit)}`,
+        'gold-ev'
       );
-      showToast(`Deal #1 Applied (${formatNGN(cost)} over ${installments} instalments). Awaiting 2/3 Board Approval.`);
-      renderAll();
-    }
-
-    function txApprove() {
-      const caller = wallets[currentRole];
-      if (!caller.board) return revertTx('Only board member');
-      if (!deal) return revertTx('Deal does not exist');
-      if (deal.status !== 'Applied') return revertTx('Not in Applied state');
-      if (deal.signed[currentRole]) return revertTx('Already signed');
-
-      deal.signed[currentRole] = true;
-      deal.approvals += 1;
-      emitEvent('BoardSigned(id=1)', `member=${caller.name}, approvals=${deal.approvals}/${THRESHOLD}`);
-
-      if (deal.approvals >= THRESHOLD) {
-        deal.total = deal.cost + Math.floor((deal.cost * MARKUP_BPS) / 10000);
-        deal.status = 'Approved';
-        emitEvent(
-          'Approved(id=1)',
-          `2-of-3 threshold met! Locked total=${formatNGN(deal.total)} (cost ${formatNGN(deal.cost)} + 10% markup)`,
-          'gold-ev'
-        );
-        showToast(`2nd Board signature recorded! Total locked permanently at ${formatNGN(deal.total)}.`);
-      } else {
-        showToast(`1st Board signature recorded (${caller.name}). Need 1 more board member to lock terms.`);
-      }
-      renderAll();
-    }
-
-    function txReject() {
-      const caller = wallets[currentRole];
-      if (!caller.board) return revertTx('Only board member');
-      if (!deal) return revertTx('Deal does not exist');
-      if (deal.status !== 'Applied') return revertTx('Not in Applied state');
-
-      deal.status = 'Rejected';
-      emitEvent('Rejected(id=1)', `rejectedBy=${caller.name}`, 'revert');
-      showToast(`Deal #1 Rejected by ${caller.name}.`, true);
+      showToast(`Deal #1 Created! ${formatNGN(deposit)} deposit locked & total fixed at ${formatNGN(total)}.`);
       renderAll();
     }
 
     function txFund(amount) {
       const caller = wallets[currentRole];
-      if (!caller.kyc) return revertTx('KYC required');
       if (!deal) return revertTx('Deal does not exist');
-      if (deal.status !== 'Approved') return revertTx('Deal not open for funding');
+      if (deal.status !== 'Open') return revertTx('Deal not open for funding');
+      if (currentRole === deal.sme || currentRole === deal.vendor) return revertTx('SME/Vendor cannot self-fund');
       amount = Number(amount);
       if (amount <= 0) return revertTx('Amount must be > 0');
       if (deal.raised + amount > deal.cost) return revertTx('Exceeds asset cost');
-      if (caller.balance < amount) return revertTx('ERC20: transfer amount exceeds balance');
+      if (caller.balance < amount) return revertTx('Insufficient token balance');
 
       caller.balance -= amount;
       wallets.contract.balance += amount;
@@ -1383,13 +1402,12 @@
 
       emitEvent(
         'Funded(id=1)',
-        `investor=${caller.name}, amount=${formatNGN(amount)}, poolRaised=${formatNGN(deal.raised)}/${formatNGN(deal.cost)}`
+        `investor=${caller.name}, amount=${formatNGN(amount)} (locked in), raised=${formatNGN(deal.raised)}/${formatNGN(deal.cost)}`
       );
 
       if (deal.raised === deal.cost) {
         deal.status = 'Funded';
         deal.fundedDay = chainDay;
-        // Atomic vendor disbursement
         wallets.contract.balance -= deal.cost;
         wallets.vendor.balance += deal.cost;
         emitEvent(
@@ -1397,9 +1415,9 @@
           `Pool 100% funded! Contract paid ${formatNGN(deal.cost)} directly to Vendor (${wallets.vendor.addr})`,
           'gold-ev'
         );
-        showToast(`Pool 100% Funded! Contract automatically disbursed ${formatNGN(deal.cost)} directly to the Vendor.`);
+        showToast(`Pool 100% Funded! Contract paid ${formatNGN(deal.cost)} directly to the Seller.`);
       } else {
-        showToast(`Funded ${formatNGN(amount)}. Pool is now at ${formatNGN(deal.raised)} / ${formatNGN(deal.cost)}.`);
+        showToast(`Funded ${formatNGN(amount)} (funds locked in). Pool: ${formatNGN(deal.raised)} / ${formatNGN(deal.cost)}.`);
       }
       renderAll();
     }
@@ -1410,16 +1428,13 @@
       if (deal.status !== 'Funded') return revertTx('Deal not in Funded state');
       if (deal.paidCount >= deal.installments) return revertTx('All installments paid');
 
-      let amount;
-      if (deal.paidCount + 1 === deal.installments) {
-        amount = deal.total - deal.repaid; // Clears any integer rounding remainder
-      } else {
-        amount = Math.floor(deal.total / deal.installments);
-      }
+      const amount = (deal.paidCount + 1 === deal.installments)
+        ? (deal.total - deal.repaid)
+        : Math.floor(deal.total / deal.installments);
 
-      if (wallets.sme.balance < amount) return revertTx('ERC20: insufficient SME balance');
+      if (wallets[deal.sme].balance < amount) return revertTx('Insufficient SME balance');
 
-      wallets.sme.balance -= amount;
+      wallets[deal.sme].balance -= amount;
       wallets.contract.balance += amount;
       deal.repaid += amount;
       deal.paidCount += 1;
@@ -1432,14 +1447,18 @@
 
       if (deal.repaid === deal.total) {
         deal.status = 'Closed';
+        const dep = deal.deposit;
+        deal.deposit = 0;
+        wallets.contract.balance -= dep;
+        wallets[deal.sme].balance += dep;
         emitEvent(
           'Closed(id=1)',
-          `Full obligation (${formatNGN(deal.total)}) repaid! Off-chain asset ownership title released to SME.`,
+          `All ${formatNGN(deal.total)} repaid! Locked deposit (${formatNGN(dep)}) refunded to SME.`,
           'gold-ev'
         );
-        showToast(`Final instalment paid! Deal #1 is now Closed and off-chain title transfers to SME.`);
+        showToast(`Final instalment paid! Deal Closed & ${formatNGN(dep)} security deposit refunded.`);
       } else {
-        showToast(`Instalment ${deal.paidCount}/${deal.installments} (${formatNGN(amount)}) repaid into pool.`);
+        showToast(`Instalment ${deal.paidCount}/${deal.installments} (${formatNGN(amount)}) repaid.`);
       }
       renderAll();
     }
@@ -1460,80 +1479,78 @@
 
       emitEvent(
         'Claimed(id=1)',
-        `investor=${wallets[currentRole].name}, proRataPayout=${formatNGN(payout)}, cumulativeClaimed=${formatNGN(totalEntitled)}`,
+        `investor=${wallets[currentRole].name}, payout=${formatNGN(payout)}, totalClaimed=${formatNGN(totalEntitled)}`,
         'gold-ev'
       );
-      showToast(`${wallets[currentRole].name} claimed ${formatNGN(payout)} pro-rata return!`);
+      showToast(`${wallets[currentRole].name} withdrew ${formatNGN(payout)}!`);
       renderAll();
     }
 
-    function txMarkDefault() {
-      const caller = wallets[currentRole];
-      if (!caller.board) return revertTx('Only board member');
+    function txTriggerDefault() {
       if (!deal) return revertTx('Deal does not exist');
       if (deal.status !== 'Funded') return revertTx('Deal not active');
 
       const nextDueDay = deal.fundedDay + (deal.paidCount + 1) * deal.intervalDays;
       if (chainDay <= nextDueDay + GRACE_DAYS) {
-        return revertTx(`Grace period not expired (Current: Day ${chainDay}, Due+Grace: Day ${nextDueDay + GRACE_DAYS})`);
+        return revertTx(`Grace period not expired (Due + 7d grace: Day ${nextDueDay + GRACE_DAYS}, Now: Day ${chainDay})`);
       }
 
       deal.status = 'Defaulted';
+      blacklisted[deal.sme] = true;
+      const slashed = deal.deposit;
+      deal.deposit = 0;
+      deal.repaid += slashed;
+
       emitEvent(
         'Defaulted(id=1)',
-        `flaggedBy=${caller.name} at Day ${chainDay}. Total owed remains ${formatNGN(deal.total)} (0% penalty interest).`,
+        `triggeredBy=${wallets[currentRole].name}. Slashed ${formatNGN(slashed)} SME deposit to investors & auto-blacklisted SME (0% penalty interest).`,
         'revert'
       );
-      showToast(`Deal #1 flagged as Defaulted after grace period. No compounding penalty added.`, true);
+      showToast(`Default Triggered! ${formatNGN(slashed)} deposit forfeited to investors & SME blacklisted.`, true);
       renderAll();
     }
 
     function advanceClockDays(days) {
       chainDay += days;
-      emitEvent('TimeAdvanced', `EVM timestamp advanced by +${days} days (Now Day ${chainDay})`);
-      showToast(`Simulated EVM clock advanced +${days} days to Day ${chainDay}.`);
+      emitEvent('TimePassed', `Blockchain clock moved forward +${days} days`);
+      showToast(`Simulated clock moved +${days} days.`);
       renderAll();
     }
 
     // ============================================================================
-    // ONE-CLICK 5-MINUTE DEFENSE DEMO AUTOMATION
+    // GUIDED WALKTHROUGH AUTOMATION (5 STEPS)
     // ============================================================================
     function runDemoStep(step) {
       if (step === 1) {
         initSimulationState();
         switchRole('sme');
-        txApplyForFinancing(2000000, 4, 30, 'INV-2026-SOLAR-01');
+        txCreateDeal(2000000, 4, 30, 'INV-2026-SOLAR-01');
       } else if (step === 2) {
         if (!deal) runDemoStep(1);
-        switchRole('board1');
-        txApprove();
-        switchRole('board2');
-        txApprove();
-      } else if (step === 3) {
-        if (!deal || deal.status === 'Applied') runDemoStep(2);
         switchRole('investor1');
         txFund(800000);
         switchRole('investor2');
         txFund(1200000);
-      } else if (step === 4) {
-        if (!deal || (deal.status !== 'Funded' && deal.status !== 'Closed')) runDemoStep(3);
+      } else if (step === 3) {
+        if (!deal || (deal.status !== 'Funded' && deal.status !== 'Closed')) runDemoStep(2);
         switchRole('sme');
         txRepay();
-      } else if (step === 5) {
-        if (!deal || deal.repaid === 0) runDemoStep(4);
+      } else if (step === 4) {
+        if (!deal || deal.repaid === 0) runDemoStep(3);
         switchRole('investor1');
         txClaim();
         switchRole('investor2');
         txClaim();
-      } else if (step === 6) {
-        switchRole('attacker');
-        txApplyForFinancing(5000000, 4, 30, 'FAKE-INVOICE');
+      } else if (step === 5) {
+        if (!deal) runDemoStep(1);
+        switchRole('sme');
+        txFund(100000);
       }
     }
 
     function resetChainSimulation() {
       initSimulationState();
-      showToast('Blockchain state reset to clean deployment.');
+      showToast('Contract reset to clean state.');
     }
 
     function switchRole(roleKey) {
@@ -1557,87 +1574,47 @@
       document.getElementById('bannerBalance').textContent = formatNGN(w.balance);
 
       const kycBadge = document.getElementById('bannerKycBadge');
-      kycBadge.textContent = w.kyc ? 'KYC Whitelisted' : 'Not KYC Approved';
-      kycBadge.className = 'kyc-tag ' + (w.kyc ? 'yes' : 'no');
+      if (blacklisted[currentRole]) {
+        kycBadge.textContent = 'Blacklisted (Defaulted)';
+        kycBadge.className = 'kyc-tag no';
+      } else {
+        kycBadge.textContent = 'Code-Policed Wallet';
+        kycBadge.className = 'kyc-tag yes';
+      }
 
       let html = '';
-
-      if (currentRole === 'admin') {
-        html += `
-          <div class="fn-box">
-            <div class="fn-title"><span>setKyc(account, approved)</span><span class="fn-modifier">onlyAdmin</span></div>
-            <div class="fn-desc">Whitelist or revoke KYC status for SME and Investor wallets on-chain.</div>
-            <div class="form-row">
-              <label>Target Wallet</label>
-              <select id="inpKycTarget">
-                <option value="sme">SME Borrower (${wallets.sme.addr}) — KYC: ${wallets.sme.kyc}</option>
-                <option value="investor1">Investor 1 (${wallets.investor1.addr}) — KYC: ${wallets.investor1.kyc}</option>
-                <option value="investor2">Investor 2 (${wallets.investor2.addr}) — KYC: ${wallets.investor2.kyc}</option>
-                <option value="attacker">Unverified Wallet (${wallets.attacker.addr}) — KYC: ${wallets.attacker.kyc}</option>
-              </select>
-            </div>
-            <div class="btn-row-2">
-              <button class="btn-action" onclick="txSetKyc(document.getElementById('inpKycTarget').value, true)">Whitelist (true)</button>
-              <button class="btn-action danger" onclick="txSetKyc(document.getElementById('inpKycTarget').value, false)">Revoke (false)</button>
-            </div>
-          </div>
-        `;
-      }
 
       if (currentRole === 'sme') {
         html += `
           <div class="fn-box">
-            <div class="fn-title"><span>applyForFinancing(...)</span><span class="fn-modifier">onlyKyc</span></div>
-            <div class="fn-desc">Submit an asset-backed Murabaha financing request with vendor address &amp; cost.</div>
+            <div class="fn-title"><span>createDeal(...)</span><span class="fn-modifier">Locks 10% Deposit</span></div>
+            <div class="fn-desc">No board needed. Lock 10% upfront security deposit to open a deal immediately.</div>
             <div class="form-row">
-              <label>Asset Cost (osNGN)</label>
+              <label>Equipment Cost (osNGN)</label>
               <input type="number" id="inpCost" value="2000000" />
             </div>
             <div class="form-row">
-              <label>Number of Instalments &amp; Interval (Days)</label>
+              <label>Instalments &amp; Interval (Days)</label>
               <div class="btn-row-2">
                 <input type="number" id="inpInst" value="4" title="Instalments" />
                 <input type="number" id="inpInterval" value="30" title="Interval in days" />
               </div>
             </div>
             <div class="form-row">
-              <label>Off-Chain Invoice Hash / Asset Ref</label>
+              <label>Invoice Reference</label>
               <input type="text" id="inpAssetRef" value="INV-2026-SOLAR-01" />
             </div>
-            <button class="btn-action" onclick="txApplyForFinancing(document.getElementById('inpCost').value, document.getElementById('inpInst').value, document.getElementById('inpInterval').value, document.getElementById('inpAssetRef').value)">
-              Submit Financing Application
+            <button class="btn-action" onclick="txCreateDeal(document.getElementById('inpCost').value, document.getElementById('inpInst').value, document.getElementById('inpInterval').value, document.getElementById('inpAssetRef').value)">
+              Lock 10% Deposit &amp; Create Deal
             </button>
           </div>
 
           <div class="fn-box">
-            <div class="fn-title"><span>repay(1)</span><span class="fn-modifier">onlyDealSME</span></div>
-            <div class="fn-desc">Pay next fixed instalment (${deal && deal.total ? formatNGN(Math.floor(deal.total / deal.installments)) : '₦550,000'}). Final instalment clears any rounding remainder.</div>
+            <div class="fn-title"><span>repay(1)</span><span class="fn-modifier">Only Deal SME</span></div>
+            <div class="fn-desc">Pay next fixed instalment (${deal && deal.total ? formatNGN(Math.floor(deal.total / deal.installments)) : '₦550,000'}). Final payment refunds your 10% deposit.</div>
             <button class="btn-action gold" onclick="txRepay()">
               Pay Next Fixed Instalment
             </button>
-          </div>
-        `;
-      }
-
-      if (currentRole.startsWith('board')) {
-        const hasSigned = deal && deal.signed[currentRole];
-        html += `
-          <div class="fn-box">
-            <div class="fn-title"><span>approve(1) / reject(1)</span><span class="fn-modifier">onlyBoard</span></div>
-            <div class="fn-desc">2-of-3 Board signatures permanently lock <code>total = cost + 10% markup</code>. You have ${hasSigned ? '<strong>already signed</strong>' : '<strong>not signed yet</strong>'}.</div>
-            <div class="btn-row-2">
-              <button class="btn-action" onclick="txApprove()">Sign approve(1)</button>
-              <button class="btn-action danger" onclick="txReject()">reject(1)</button>
-            </div>
-          </div>
-
-          <div class="fn-box">
-            <div class="fn-title"><span>markDefault(1)</span><span class="fn-modifier">onlyBoard</span></div>
-            <div class="fn-desc">Flag deal as Defaulted if overdue past due date + 7d grace period. Adds <strong>0% penalty interest</strong>.</div>
-            <div class="btn-row-2" style="margin-bottom:0.5rem;">
-              <button class="btn-action gold" onclick="advanceClockDays(40)">+40 Days Clock</button>
-              <button class="btn-action danger" onclick="txMarkDefault()">markDefault(1)</button>
-            </div>
           </div>
         `;
       }
@@ -1651,22 +1628,22 @@
 
         html += `
           <div class="fn-box">
-            <div class="fn-title"><span>fund(1, amount)</span><span class="fn-modifier">onlyKyc</span></div>
-            <div class="fn-desc">Contribute osNGN liquidity to the pool. At 100% of cost, the contract pays the Vendor directly.</div>
+            <div class="fn-title"><span>fund(1, amount)</span><span class="fn-modifier">Once In, Locked In</span></div>
+            <div class="fn-desc">Deposit osNGN into the pool. When full, the contract pays the Seller directly.</div>
             <div class="form-row">
-              <label>Contribution Amount (osNGN)</label>
+              <label>Amount (osNGN)</label>
               <input type="number" id="inpFundAmt" value="${defaultAmt}" />
             </div>
             <button class="btn-action" onclick="txFund(document.getElementById('inpFundAmt').value)">
-              Fund Deal Pool
+              Lock Funds Into Pool
             </button>
           </div>
 
           <div class="fn-box">
-            <div class="fn-title"><span>claim(1)</span><span class="fn-modifier">nonReentrant</span></div>
-            <div class="fn-desc">Pull-payment withdrawal of your pro-rata share of repayments. Currently claimable: <strong>${formatNGN(claimable)}</strong></div>
+            <div class="fn-title"><span>claim(1)</span><span class="fn-modifier">Pro-Rata Pull</span></div>
+            <div class="fn-desc">Withdraw your exact share of repayments. Claimable now: <strong>${formatNGN(claimable)}</strong></div>
             <button class="btn-action gold" onclick="txClaim()">
-              Withdraw Pro-Rata Claim (${formatNGN(claimable)})
+              Withdraw Share (${formatNGN(claimable)})
             </button>
           </div>
         `;
@@ -1675,29 +1652,22 @@
       if (currentRole === 'vendor') {
         html += `
           <div class="fn-box">
-            <div class="fn-title"><span>Direct Vendor Settlement</span><span class="fn-modifier">Passive Recipient</span></div>
+            <div class="fn-title"><span>Direct Seller Settlement</span><span class="fn-modifier">Automatic</span></div>
             <div class="fn-desc">
-              As the equipment seller, you do not need to call a claim function. The instant investor funding reaches <code>d.cost</code>, <code>OpenSpaceMurabaha.sol</code> transfers 100% of the asset cost directly to your wallet so the borrower can never divert the cash.
+              The instant investor funding hits 100% of the equipment cost, the smart contract automatically sends the full payment directly to your wallet.
             </div>
           </div>
         `;
       }
 
-      if (currentRole === 'attacker') {
+      if (currentRole === 'anyone') {
         html += `
           <div class="fn-box">
-            <div class="fn-title"><span>Security &amp; Tamper Testing</span><span class="fn-modifier">Adversarial Caller</span></div>
-            <div class="fn-desc">Demonstrate for your defense how unauthorized calls immediately revert on-chain:</div>
-            <div style="display:flex; flex-direction:column; gap:0.45rem;">
-              <button class="btn-action danger" onclick="txApplyForFinancing(1000000, 4, 30, 'UNAUTH-REF')">
-                Try applyForFinancing() without KYC
-              </button>
-              <button class="btn-action danger" onclick="txApprove()">
-                Try approve(1) as Non-Board Member
-              </button>
-              <button class="btn-action danger" onclick="txFund(500000)">
-                Try fund(1) without KYC Whitelist
-              </button>
+            <div class="fn-title"><span>triggerDefault(1)</span><span class="fn-modifier">Permissionless</span></div>
+            <div class="fn-desc">No voting board needed. Once due date + 7-day grace expires, anyone can trigger default: forfeits SME deposit to investors and blacklists SME (0% penalty interest).</div>
+            <div class="btn-row-2" style="margin-bottom:0.5rem;">
+              <button class="btn-action gold" onclick="advanceClockDays(40)">Skip +40 Days</button>
+              <button class="btn-action danger" onclick="txTriggerDefault()">Trigger Default</button>
             </div>
           </div>
         `;
@@ -1707,12 +1677,13 @@
     }
 
     function renderDealInspector() {
-      const states = ['Applied', 'Approved', 'Funded', 'Closed', 'Defaulted', 'Rejected'];
+      const states = ['Open', 'Funded', 'Closed', 'Defaulted'];
       states.forEach(s => {
         const el = document.getElementById('st-' + s);
+        if (!el) return;
         el.classList.remove('active', 'danger-active');
         if (deal && deal.status === s) {
-          if (s === 'Defaulted' || s === 'Rejected') {
+          if (s === 'Defaulted') {
             el.classList.add('danger-active');
           } else {
             el.classList.add('active');
@@ -1721,7 +1692,8 @@
       });
 
       document.getElementById('blockNumDisplay').textContent = '#' + blockNumber;
-      document.getElementById('clockDisplay').textContent = 'Day ' + chainDay;
+      const clockEl = document.getElementById('clockDisplay');
+      if (clockEl) clockEl.textContent = 'Day ' + chainDay;
 
       if (!deal) {
         document.getElementById('dealAssetRefTag').textContent = 'No Active Deal';
@@ -1734,7 +1706,7 @@
         document.getElementById('repayProgressText').textContent = '₦0 / ₦0 (0%)';
         document.getElementById('repayProgressBar').style.width = '0%';
         document.getElementById('tbSmeVendor').textContent = '—';
-        document.getElementById('tbApprovals').textContent = '0 / 2 signatures';
+        document.getElementById('tbApprovals').textContent = '₦0';
         document.getElementById('tbInstallments').textContent = '0 / 0';
         document.getElementById('tbInv1').textContent = 'Stake: ₦0 | Claimed: ₦0';
         document.getElementById('tbInv1Entitled').textContent = '₦0';
@@ -1742,14 +1714,15 @@
         document.getElementById('tbInv2Entitled').textContent = '₦0';
         document.getElementById('tbDueGrace').textContent = '—';
         document.getElementById('offTitleStatus').textContent = 'Awaiting Deal Creation';
+        document.getElementById('offTitleStatus').style.color = 'var(--os-gold-dark)';
         return;
       }
 
       document.getElementById('dealAssetRefTag').textContent = `Deal #1 • ${deal.assetRef}`;
       document.getElementById('offAssetRef').textContent = deal.assetRef;
       document.getElementById('mCost').textContent = formatNGN(deal.cost);
-      document.getElementById('mTotal').textContent = deal.total > 0 ? formatNGN(deal.total) : 'Pending 2/3 Board';
-      const out = deal.total > deal.repaid ? deal.total - deal.repaid : 0;
+      document.getElementById('mTotal').textContent = formatNGN(deal.total);
+      const out = (deal.status === 'Closed' || deal.status === 'Defaulted') ? 0 : Math.max(0, deal.total - deal.repaid);
       document.getElementById('mOutstanding').textContent = formatNGN(out);
       document.getElementById('mInstalmentSub').textContent = `${deal.paidCount} / ${deal.installments} Instalments Paid`;
 
@@ -1761,9 +1734,8 @@
       document.getElementById('repayProgressText').textContent = `${formatNGN(deal.repaid)} / ${formatNGN(deal.total)} (${repayPct}%)`;
       document.getElementById('repayProgressBar').style.width = repayPct + '%';
 
-      document.getElementById('tbSmeVendor').textContent = `${wallets.sme.addr} → ${wallets.vendor.addr}`;
-      const signedList = Object.entries(deal.signed).filter(([, v]) => v).map(([k]) => k).join(', ') || 'none';
-      document.getElementById('tbApprovals').textContent = `${deal.approvals} / ${THRESHOLD} (${signedList})`;
+      document.getElementById('tbSmeVendor').textContent = `${wallets[deal.sme].addr} → ${wallets.vendor.addr}`;
+      document.getElementById('tbApprovals').textContent = deal.deposit > 0 ? `${formatNGN(deal.deposit)} Locked` : (deal.status === 'Closed' ? 'Refunded to SME' : 'Slashed to Investors');
       document.getElementById('tbInstallments').textContent = `${deal.paidCount} / ${deal.installments} (every ${deal.intervalDays}d)`;
 
       const ent1 = deal.cost > 0 ? Math.floor((deal.repaid * deal.stake.investor1) / deal.cost) : 0;
@@ -1785,7 +1757,7 @@
         titleEl.textContent = 'TRANSFERRED TO SME (Closed Event Fired)';
         titleEl.style.color = 'var(--os-green)';
       } else if (deal.status === 'Defaulted') {
-        titleEl.textContent = 'FROZEN — Off-Chain Asset Recovery Initiated';
+        titleEl.textContent = 'DEFAULTED — Deposit Slashed & SME Blacklisted';
         titleEl.style.color = 'var(--os-red)';
       } else {
         titleEl.textContent = 'Held in Escrow until Closed(1) Event';
@@ -1795,16 +1767,17 @@
 
     function renderWalletsAndEvents() {
       const wList = document.getElementById('walletBalancesList');
-      const displayOrder = ['contract', 'vendor', 'sme', 'investor1', 'investor2', 'board1', 'board2', 'admin', 'attacker'];
+      const displayOrder = ['contract', 'vendor', 'sme', 'investor1', 'investor2', 'anyone'];
       wList.innerHTML = displayOrder.map(key => {
         const w = wallets[key];
         const isCur = key === currentRole;
+        const isBlk = blacklisted[key];
         return `
           <div class="wallet-item ${isCur ? 'current' : ''}">
             <div class="w-left">
               <div class="w-name">
                 ${w.name}
-                ${key !== 'contract' ? `<span class="kyc-tag ${w.kyc ? 'yes' : 'no'}">${w.kyc ? 'KYC' : 'No-KYC'}</span>` : ''}
+                ${isBlk ? `<span class="kyc-tag no">Blacklisted</span>` : ''}
               </div>
               <div style="font-family:Consolas,monospace; font-size:0.72rem; color:var(--os-muted);">${w.addr}</div>
             </div>
@@ -1843,14 +1816,13 @@
           document.getElementById('btnConnectWallet').textContent = 'Connected: ' + shortAddr;
           showToast('Connected to browser Web3 provider (' + shortAddr + ') via ethers.js');
         } catch (err) {
-          showToast('MetaMask connection cancelled; running in local EVM simulation mode.', true);
+          showToast('MetaMask connection cancelled; running in local simulation mode.', true);
         }
       } else {
-        showToast('Running in deterministic local EVM simulation mode (no browser wallet extension needed).');
+        showToast('Running in local smart contract simulation mode (no wallet extension needed).');
       }
     }
 
-    // Initialize on load and pre-populate the ₦2,000,000 worked example at Step 1
     window.addEventListener('DOMContentLoaded', () => {
       initSimulationState();
     });
